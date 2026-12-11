@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>三国志演义 Gacha · 抽卡</title>
+<style>
+:root{
+  --bg:#0e0b08; --bg2:#16110c; --paper:#f4ecd8; --ink:#2a2115;
+  --gold:#d9a441; --gold2:#f0c96b; --red:#a32d22; --red2:#c2392b;
+  --wei:#2f6fa8; --shu:#3f8f5c; --wu:#b8433a; --qun:#7a6a4f;
+  --line:rgba(217,164,65,.28);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(120% 60% at 50% 0%,#1d1610 0%,var(--bg) 60%);
+  color:var(--paper); font-family:"Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+  min-height:100vh; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 90px}
+
+/* 顶栏 */
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:12px}
+.logo{font-size:19px;letter-spacing:2px;color:var(--gold2);font-weight:700}
+.logo small{display:block;font-size:10px;letter-spacing:3px;color:#8c7a58;font-weight:400;margin-top:2px}
+.packs{display:flex;align-items:center;gap:6px;background:rgba(217,164,65,.1);
+  border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:13px;white-space:nowrap}
+.packs b{color:var(--gold2);font-size:15px}
+
+/* 页签 */
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tab{flex:1;text-align:center;padding:8px 0;font-size:13px;letter-spacing:1px;
+  border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.02);color:#a89a7c;cursor:pointer}
+.tab.on{background:linear-gradient(180deg,var(--red2),var(--red));color:#fdf3d8;border-color:#d9a44188;font-weight:700}
+
+/* 抽卡区 */
+.hero{text-align:center;padding:8px 0 14px}
+.seal{display:inline-block;width:78px;height:78px;line-height:78px;border-radius:50%;
+  border:2px solid var(--gold);color:var(--gold2);font-size:26px;margin-bottom:10px;
+  background:radial-gradient(circle at 35% 30%,#3a2a16,#150f08)}
+.hint{font-size:12px;color:#8c7a58;line-height:1.7;margin:6px 0 14px}
+.btn{display:inline-block;border:none;border-radius:8px;padding:13px 26px;font-size:15px;letter-spacing:2px;
+  font-family:inherit;font-weight:700;color:#2a1a05;cursor:pointer;
+  background:linear-gradient(180deg,var(--gold2),var(--gold));box-shadow:0 4px 14px rgba(217,164,65,.25)}
+.btn:active{transform:translateY(1px)}
+.btn.sec{background:transparent;color:var(--gold2);border:1px solid var(--line);box-shadow:none;padding:10px 18px;font-size:13px}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+
+/* 卡面 */
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
+.card{position:relative;aspect-ratio:3/4.2;border-radius:6px;overflow:hidden;cursor:pointer;
+  background:linear-gradient(170deg,#241a10,#120d08);border:1px solid var(--line);
+  display:flex;flex-direction:column;justify-content:flex-end;padding:5px 4px}
+.card .no{position:absolute;top:3px;left:4px;font-size:9px;color:#8c7a58}
+.card .nm{font-size:9px;line-height:1.25;color:#e8dcc0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .rk{position:absolute;top:3px;right:3px;font-size:8px;font-weight:700;padding:1px 3px;border-radius:3px}
+.card.reveal{animation:flip .5s ease}
+@keyframes flip{0%{transform:rotateY(90deg) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+.R1{border-color:#8d8d8d}.R2{border-color:#4a9c56}.R3{border-color:#2f7fc4}
+.R4{border-color:#9a5bc4}.R5{border-color:#d98324}.R6{border-color:#d04a2a}.R7{border-color:#e0b93a}
+.bgR1{background:rgba(141,141,141,.16)}.bgR2{background:rgba(74,156,86,.18)}.bgR3{background:rgba(47,127,196,.18)}
+.bgR4{background:rgba(154,91,196,.2)}.bgR5{background:rgba(217,131,36,.22)}.bgR6{background:rgba(208,74,42,.24)}.bgR7{background:rgba(224,185,58,.26)}
+.camp{position:absolute;left:4px;top:16px;font-size:8px;padding:1px 3px;border-radius:2px;color:#f6eede}
+.camp-魏{background:var(--wei)}.camp-蜀{background:var(--shu)}.camp-吴{background:var(--wu)}.camp-群{background:var(--qun)}
+
+/* 图鉴 */
+.filters{display:flex;gap:5px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px}
+.fbtn{flex:0 0 auto;padding:5px 10px;font-size:11px;border:1px solid var(--line);border-radius:999px;
+  background:transparent;color:#a89a7c;font-family:inherit;cursor:pointer}
+.fbtn.on{background:var(--gold);color:#26190a;font-weight:700}
+.stat{font-size:11px;color:#8c7a58;margin-bottom:8px}
+
+/* 弹窗 */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.mask.on{display:flex}
+.modal{width:100%;max-width:330px;background:linear-gradient(180deg,#20180f,#120d08);
+  border:1px solid var(--line);border-radius:12px;padding:16px}
+.mTop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.mTitle{font-size:15px;color:var(--gold2);line-height:1.4}
+.mNo{font-size:11px;color:#8c7a58;margin-top:2px}
+.mClose{border:none;background:transparent;color:#8c7a58;font-size:20px;cursor:pointer;line-height:1}
+.mBody{font-size:12px;color:#c3b393;line-height:1.8;margin:10px 0}
+.attr{display:flex;gap:10px;font-size:12px;margin:8px 0}
+.attr div{flex:1;text-align:center;border:1px solid var(--line);border-radius:6px;padding:6px 0}
+.attr b{display:block;font-size:17px;color:var(--gold2)}
+.flavor{border-left:2px solid var(--red);padding-left:8px;font-size:11px;color:#9c8c6e;font-style:italic;margin-top:8px}
+.boss{font-size:12px;color:#c3b393;line-height:1.8}
+.log{font-size:11px;color:#8c7a58;max-height:110px;overflow:auto;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:rgba(20,14,8,.94);
+  border:1px solid var(--line);color:var(--gold2);font-size:12px;padding:8px 16px;border-radius:999px;z-index:99;opacity:0;transition:.25s}
+.toast.on{opacity:1}
+.foot{text-align:center;font-size:10px;color:#6d5f48;margin-top:22px;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">三国志演义<small>SANGO · GACHA</small></div>
+    <div class="packs">📦 卡包 <b id="packs">10</b> / 10</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab on" data-tab="gacha">抽卡</div>
+    <div class="tab" data-tab="dex">图鉴</div>
+    <div class="tab" data-tab="deck">卡组</div>
+    <div class="tab" data-tab="boss">决战</div>
+  </div>
+
+  <!-- 抽卡 -->
+  <div id="gacha">
+    <div class="hero">
+      <div class="seal">義</div>
+      <div class="hint">
+        每包 5 张，卡池为《三国演义》一百二十回。<br />
+        稀有度看回目质量，<b style="color:#e8b04b">ATK</b> 看人物登场密度，<b style="color:#e8b04b">DEF</b> 看原文篇幅。<br />
+        卡包每分钟回 1 包，满 10 封顶。
+      </div>
+      <button class="btn" id="draw">开 一 包 （5 张）</button>
+      <div class="row">
+        <button class="btn sec" id="task">看广告 +3 包</button>
+        <button class="btn sec" id="reset">重置存档</button>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+
+  <!-- 图鉴 -->
+  <div id="dex" style="display:none">
+    <div class="stat" id="dexStat"></div>
+    <div class="filters" id="dexFilters"></div>
+    <div class="grid" id="dexGrid"></div>
+  </div>
+
+  <!-- 卡组 -->
+  <div id="deck" style="display:none">
+    <div class="stat">选 5 张组成卡组，自动按 ATK+DEF 计入战力。点击卡片加入／移出。</div>
+    <div class="stat" id="deckStat"></div>
+    <div class="grid" id="deckGrid"></div>
+    <div class="grid" id="deckSlots" style="grid-template-columns:repeat(5,1fr);margin-top:10px"></div>
+  </div>
+
+  <!-- 决战 -->
+  <div id="boss" style="display:none">
+    <div class="stat" id="bossStat"></div>
+    <div class="boss" id="bossInfo"></div>
+    <div class="row" style="justify-content:flex-start;margin-top:12px">
+      <button class="btn" id="fight">出 战</button>
+    </div>
+    <div class="log" id="bossLog" style="margin-top:12px"></div>
+  </div>
+
+  <div class="foot">
+    非官方爱好者作品 · 卡池数据由公开文本生成<br />
+    进度仅存于本机浏览器（localStorage）
+  </div>
+</div>
+
+<div class="mask" id="mask">
+  <div class="modal">
+    <div class="mTop">
+      <div>
+        <div class="mTitle" id="mTitle"></div>
+        <div class="mNo" id="mNo"></div>
+      </div>
+      <button class="mClose" id="mClose">×</button>
+    </div>
+    <div class="attr">
+      <div>稀有度<b id="mRarity"></b></div>
+      <div>ATK<b id="mAtk"></b></div>
+      <div>DEF<b id="mDef"></b></div>
+    </div>
+    <div class="mBody" id="mBody"></div>
+    <div class="flavor" id="mFlavor"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="cards_data.js"></script>
+<script>
+(function(){
+  'use strict';
+  var DATA = window.CARDS_DATA || { cards: [], total: 0, source: '（未加载卡池）' };
+  var CARDS = DATA.cards;
+  var RARITIES = ['LR','UR','SSR','SR','R','UC','C'];
+  var RK = { LR:7, UR:6, SSR:5, SR:4, R:3, UC:2, C:1 };
+  var KEY = 'sango_gacha_v1';
+
+  /* ---------- 稀有度校准：
+     示例卡池由合成正文生成，质量分偏高；按目标出率重排各回档位，
+     使抽卡体验符合真实 gacha 分布（原作者则用 WikiRank 质量分直接映射）。---------- */
+  var TARGET = { LR:0.01, UR:0.04, SSR:0.15, SR:0.30, R:0.30, UC:0.15, C:0.05 };
+  /* calibrate() 已禁用：使用 cards_data.js 中的卡池数据 */
+  function calibrate(){
+    if (!CARDS.length) return;
+    var sorted = CARDS.slice().sort(function(a,b){ return b.quality - a.quality; });
+    var n = sorted.length, i = 0;
+    RARITIES.forEach(function(r){
+      var cnt = Math.max(r === 'LR' || r === 'UR' ? 1 : 2, Math.round(TARGET[r] * n));
+      for (var k = 0; k < cnt && i < n; k++, i++) sorted[i].rarity = r;
+    });
+    while (i < n) { sorted[i].rarity = 'C'; i++; }
+    var mult = { C:.6, UC:.8, R:1, SR:1.3, SSR:1.7, UR:2.2, LR:3 };
+    CARDS.forEach(function(c){
+      if (!c.atk) c.atk = Math.min(99999, Math.round(c.quality * 90 * mult[c.rarity]));
+      if (!c.def) c.def = Math.min(99999, Math.round(c.chars / 12 * mult[c.rarity]));
+    });
+  }
+
+  /* ---------- 存档 ---------- */
+  var S = load();
+  function load(){
+    var d = { packs:10, last:Date.now(), owned:{}, deck:[], bossDay:'', bossHp:0, bossMax:0, log:[] };
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var o = JSON.parse(raw); for (var k in o) d[k] = o[k]; }
+    } catch(e){}
+    return d;
+  }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+  function regen(){
+    var inc = Math.floor((Date.now() - (S.last || Date.now())) / 60000);
+    if (inc > 0) { S.packs = Math.min(10, S.packs + inc); S.last = Date.now(); save(); }
+  }
+  function toast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast on';
+    clearTimeout(t._t); t._t = setTimeout(function(){ t.className = 'toast'; }, 1600);
+  }
+
+  /* ---------- 抽卡 ---------- */
+  function roll(){
+    var r = Math.random(), acc = 0;
+    for (var i = 0; i < RARITIES.length; i++){
+      acc += TARGET[RARITIES[i]];
+      if (r < acc) return RARITIES[i];
+    }
+    return 'C';
+  }
+  function drawOne(){
+    var want = roll();
+    var pool = CARDS.filter(function(c){ return c.rarity === want; });
+    if (!pool.length) pool = CARDS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  function openPack(){
+    regen();
+    if (S.packs < 1) { toast('卡包不足：每分钟恢复 1 包'); return; }
+    S.packs--;
+    var out = [], seen = {};
+    for (var i = 0; i < 5; i++){
+      var c = drawOne();
+      if (seen[c.id]) { var guard = 0; while (seen[c.id] && guard++ < 20) c = drawOne(); }
+      seen[c.id] = 1;
+      out.push(c);
+      S.owned[c.id] = (S.owned[c.id] || 0) + 1;
+    }
+    S.last = Date.now(); save();
+    renderGrid(out, true);
+    renderTop();
+    var best = out.slice().sort(function(a,b){ return RK[b.rarity] - RK[a.rarity]; })[0];
+    if (RK[best.rarity] >= 5) toast('『' + best.rarity + '』' + best.title);
+  }
+
+  function cardEl(c, reveal){
+    var el = document.createElement('div');
+    el.className = 'card R' + RK[c.rarity] + ' bgR' + RK[c.rarity] + (reveal ? ' reveal' : '');
+    el.innerHTML = '<span class="no">第' + c.no + '回</span>' +
+      '<span class="rk R' + RK[c.rarity] + '">' + c.rarity + '</span>' +
+      '<span class="camp camp-' + c.camp + '">' + c.camp + '</span>' +
+      '<span class="nm">' + c.title + '</span>';
+    el.onclick = function(){ detail(c); };
+    return el;
+  }
+  function renderGrid(list, reveal){
+    var g = document.getElementById('grid');
+    g.innerHTML = '';
+    list.forEach(function(c, i){
+      setTimeout(function(){ g.appendChild(cardEl(c, reveal)); }, reveal ? i * 90 : 0);
+    });
+  }
+  function detail(c){
+    document.getElementById('mTitle').textContent = c.title;
+    document.getElementById('mNo').textContent = '第 ' + c.no + ' 回 · ' + c.role + ' · ' + c.camp;
+    document.getElementById('mRarity').textContent = c.rarity;
+    document.getElementById('mAtk').textContent = c.atk;
+    document.getElementById('mDef').textContent = c.def;
+    document.getElementById('mBody').textContent =
+      '本回出场：' + (c.cast.length ? c.cast.join('、') : '—') +
+      '　｜　原文约 ' + c.chars + ' 字　｜　质量分 ' + c.quality +
+      '　｜　已持有 ×' + (S.owned[c.id] || 0);
+    document.getElementById('mFlavor').textContent = '「' + c.flavor + '…」';
+    document.getElementById('mask').className = 'mask on';
+  }
+  function closeModal(){ document.getElementById('mask').className = 'mask'; }
+
+  /* ---------- 图鉴 ---------- */
+  var dexFilter = 'ALL';
+  function renderDex(){
+    var ownedIds = Object.keys(S.owned).map(Number);
+    var owned = ownedIds.length;
+    var cnt = {};
+    RARITIES.forEach(function(r){ cnt[r] = 0; });
+    CARDS.forEach(function(c){ if (S.owned[c.id]) cnt[c.rarity]++; });
+    document.getElementById('dexStat').textContent =
+      '收录 ' + owned + ' / ' + DATA.total + ' 张（' + (DATA.total ? Math.round(owned / DATA.total * 100) : 0) + '%）　' +
+      RARITIES.map(function(r){ return r + ' ' + cnt[r]; }).join(' / ');
+
+    var fs = ['ALL'].concat(RARITIES);
+    var fb = document.getElementById('dexFilters');
+    fb.innerHTML = '';
+    fs.forEach(function(f){
+      var b = document.createElement('button');
+      b.className = 'fbtn' + (dexFilter === f ? ' on' : '');
+      b.textContent = f === 'ALL' ? '全部' : f;
+      b.onclick = function(){ dexFilter = f; renderDex(); };
+      fb.appendChild(b);
+    });
+
+    var list = CARDS.filter(function(c){
+      if (dexFilter === 'ALL') return true;
+      return dexFilter === ' owned' ? !!S.owned[c.id] : (c.rarity === dexFilter && S.owned[c.id]);
+    });
+    if (dexFilter === 'ALL') list = CARDS.slice();
+    list = list.slice().sort(function(a,b){ return (S.owned[b.id]?1:0) - (S.owned[a.id]?1:0) || b.quality - a.quality; }).slice(0, 60);
+    var g = document.getElementById('dexGrid');
+    g.innerHTML = '';
+    list.forEach(function(c){
+      var el = cardEl(c, false);
+      if (!S.owned[c.id]) { el.style.filter = 'grayscale(1)'; el.style.opacity = '.35'; }
+      g.appendChild(el);
+    });
+  }
+
+  /* ---------- 卡组 ---------- */
+  function deckPower(){
+    return S.deck.reduce(function(s, id){
+      var c = CARDS.filter(function(x){ return x.id === id; })[0];
+      return s + (c ? c.atk + c.def : 0);
+    }, 0);
+  }
+  function renderDeck(){
+    var owned = CARDS.filter(function(c){ return S.owned[c.id]; })
+                     .sort(function(a,b){ return (b.atk + b.def) - (a.atk + a.def); }).slice(0, 25);
+    var g = document.getElementById('deckGrid');
+    g.innerHTML = '';
+    owned.forEach(function(c){
+      var el = cardEl(c, false);
+      if (S.deck.indexOf(c.id) >= 0) el.style.outline = '2px solid #d9a441';
+      el.onclick = function(){
+        var i = S.deck.indexOf(c.id);
+        if (i >= 0) S.deck.splice(i, 1);
+        else if (S.deck.length < 5) S.deck.push(c.id);
+        else return toast('卡组已满 5 张');
+        save(); renderDeck();
+      };
+      g.appendChild(el);
+    });
+    document.getElementById('deckStat').textContent =
+      '卡组 ' + S.deck.length + ' / 5　｜　战力 ' + deckPower();
+    var sl = document.getElementById('deckSlots');
+    sl.innerHTML = '';
+    for (var i = 0; i < 5; i++){
+      var id = S.deck[i], c = id && CARDS.filter(function(x){ return x.id === id; })[0];
+      var d = document.createElement('div');
+      d.className = 'card ' + (c ? 'R' + RK[c.rarity] + ' bgR' + RK[c.rarity] : '');
+      d.style.opacity = c ? '1' : '.3';
+      d.innerHTML = c ? '<span class="rk R' + RK[c.rarity] + '">' + c.rarity + '</span><span class="nm">' + c.title + '</span>'
+                      : '<span class="nm">空</span>';
+      sl.appendChild(d);
+    }
+  }
+
+  /* ---------- 每日 Boss ---------- */
+  function today(){ return new Date().toISOString().slice(0,10); }
+  var BOSSES = [
+    { name:'董卓', title:'乱国之贼', mult:1.0 },
+    { name:'袁绍', title:'河北盟主', mult:1.4 },
+    { name:'曹操', title:'治世能臣', mult:1.9 },
+    { name:'孙权', title:'江东霸主', mult:2.5 },
+    { name:'司马懿', title:'冢虎', mult:3.2 }
+  ];
+  function bossOfDay(){
+    var d = new Date(), idx = Math.floor(d.getTime() / 86400000) % BOSSES.length;
+    return BOSSES[idx];
+  }
+  function ensureBoss(){
+    var t = today();
+    if (S.bossDay !== t) {
+      var b = bossOfDay();
+      S.bossDay = t; S.bossMax = Math.round(20000 * b.mult); S.bossHp = S.bossMax; S.log = [];
+      save();
+    }
+  }
+  function renderBoss(){
+    ensureBoss();
+    var b = bossOfDay();
+    var pct = Math.max(0, Math.round(S.bossHp / S.bossMax * 100));
+    document.getElementById('bossStat').textContent =
+      '今日卡组战力 ' + deckPower() + '　｜　每日 Boss 限一次击破奖励';
+    document.getElementById('bossInfo').innerHTML =
+      '<b style="color:#f0c96b;font-size:15px">' + b.name + '</b> · ' + b.title + '<br/>' +
+      'HP ' + S.bossHp + ' / ' + S.bossMax + '<br/>' +
+      '<div style="height:7px;background:#241a10;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:6px 0">' +
+      '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#c2392b,#d9a441)"></div></div>' +
+      '剩余 ' + pct + '%';
+    document.getElementById('bossLog').textContent = (S.log || []).slice(-8).join('\n');
+  }
+  function fight(){
+    ensureBoss();
+    if (!S.deck.length) return toast('先在「卡组」里选 5 张');
+    if (S.bossHp <= 0) return toast('今日已击破，明日再战');
+    var power = deckPower();
+    var dmg = Math.round(power * (0.8 + Math.random() * 0.4));
+    S.bossHp = Math.max(0, S.bossHp - dmg);
+    S.log = (S.log || []).concat(['造成 ' + dmg + ' 点伤害（战力 ' + power + '）']);
+    if (S.bossHp <= 0) {
+      S.log.push('★ 击破！奖励 3 个卡包');
+      S.packs = Math.min(10, S.packs + 3);
+      toast('击破 ' + bossOfDay().name + '，获得 3 包');
+    }
+    save(); renderBoss(); renderTop();
+  }
+
+  /* ---------- 顶栏 / 页签 ---------- */
+  function renderTop(){
+    regen();
+    document.getElementById('packs').textContent = S.packs;
+  }
+  document.querySelectorAll('.tab').forEach(function(t){
+    t.onclick = function(){
+      document.querySelectorAll('.tab').forEach(function(x){ x.className = 'tab'; });
+      t.className = 'tab on';
+      ['gacha','dex','deck','boss'].forEach(function(k){
+        document.getElementById(k).style.display = (k === t.dataset.tab) ? '' : 'none';
+      });
+      if (t.dataset.tab === 'dex') renderDex();
+      if (t.dataset.tab === 'deck') renderDeck();
+      if (t.dataset.tab === 'boss') renderBoss();
+      renderTop();
+    };
+  });
+
+  document.getElementById('draw').onclick = openPack;
+  document.getElementById('task').onclick = function(){
+    regen();
+    if (S.packs >= 10) return toast('卡包已满 10');
+    S.packs = Math.min(10, S.packs + 3); save(); renderTop();
+    toast('广告观看完成，+3 包（演示）');
+  };
+  document.getElementById('reset').onclick = function(){
+    if (confirm('确定清空本机存档？')) { localStorage.removeItem(KEY); S = load(); renderTop(); renderGrid([], false); toast('已重置'); }
+  };
+  document.getElementById('mClose').onclick = closeModal;
+  document.getElementById('mask').onclick = function(e){ if (e.target.id === 'mask') closeModal(); };
+  document.getElementById('fight').onclick = fight;
+
+  renderTop();
+})();
+</script>
+</body>
+</html>
